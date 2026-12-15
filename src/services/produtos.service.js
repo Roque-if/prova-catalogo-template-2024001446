@@ -1,19 +1,32 @@
 import { AppError } from '../utils/appError.js';
 
-// SERVIÇO de Produto — REGRAS DE NEGÓCIO (inclui a regra que depende da Categoria).
-// Lance `new AppError(mensagem, status)` quando uma regra for violada.
-//
-// Regras ao criar:
-//   - o nome é OBRIGATÓRIO;
-//   - o preço deve ser um número MAIOR que zero;
-//   - a categoria informada precisa EXISTIR (regra do relacionamento 1-N) —
-//     se não existir, rejeite (ex.: 422).
-// Observação: preço chega do formulário como texto — converta para número antes.
-// Métodos: criar e listar.
 export class ProdutosService {
   constructor(produtosRepository, categoriasRepository) {
     this.repo = produtosRepository;
     this.categoriasRepo = categoriasRepository; // para checar se a categoria existe
   }
-  // TODO: criar(dados), listar().
+
+  async criar({ nome, preco, categoriaId }) {
+    const nomeLimpo = typeof nome === 'string' ? nome.trim() : '';
+    if (!nomeLimpo) throw new AppError('O nome do produto é obrigatório', 400);
+
+    // preço chega do formulário como texto ("9.90" ou "9,90") -> número
+    const precoNum = Number(String(preco ?? '').replace(',', '.'));
+    if (!Number.isFinite(precoNum) || precoNum <= 0)
+      throw new AppError('O preço deve ser um número maior que zero', 400);
+
+    const idCategoria = Number(categoriaId);
+    if (!Number.isInteger(idCategoria) || idCategoria < 1)
+      throw new AppError('Selecione uma categoria', 400);
+
+    // regra do relacionamento 1-N: a categoria precisa existir
+    const categoria = await this.categoriasRepo.buscarPorId(idCategoria);
+    if (!categoria) throw new AppError('A categoria informada não existe', 422);
+
+    return this.repo.criar({ nome: nomeLimpo, preco: precoNum, categoriaId: idCategoria });
+  }
+
+  async listar() {
+    return this.repo.listar();
+  }
 }

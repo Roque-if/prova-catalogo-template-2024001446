@@ -1,7 +1,20 @@
-<%#
-  VIEW: formulário de categoria. Recebe { titulo, valores, erros }.
-  Monte um <form method="POST" action="/categorias"> com o campo nome (obrigatório),
-  reexibindo `valores` e mostrando a lista de `erros` quando houver.
-%>
 <h1><%= titulo %></h1>
-<!-- TODO: bloco de erros (se houver) e o formulário com o campo nome -->
+
+<% if (erros && erros.length) { %>
+  <div class="alert alert-error">
+    <ul>
+      <% erros.forEach(function (e) { %><li><%= e %></li><% }); %>
+    </ul>
+  </div>
+<% } %>
+
+<form method="POST" action="/categorias" class="form-container">
+  <div class="form-group">
+    <label for="nome">Nome</label>
+    <input type="text" id="nome" name="nome" value="<%= valores.nome || '' %>" required>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Salvar</button>
+    <a href="/categorias" class="btn btn-secondary">Cancelar</a>
+  </div>
+</form>

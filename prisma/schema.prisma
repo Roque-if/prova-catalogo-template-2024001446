@@ -21,5 +21,21 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// TODO: model Categoria { ... }
-// TODO: model Produto   { ... }
+
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nome     String
+  produtos Produto[] // lado "um": uma categoria tem vários produtos
+
+  @@map("categorias")
+}
+
+model Produto {
+  id          Int       @id @default(autoincrement())
+  nome        String
+  preco       Float
+  categoriaId Int       @map("categoria_id") // lado "N": a chave estrangeira mora aqui
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+
+  @@map("produtos")
+}

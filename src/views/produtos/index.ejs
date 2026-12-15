@@ -1,8 +1,22 @@
-<%#
-  VIEW: listagem de produtos. Recebe { produtos }.
-  Mostre uma tabela com nome, preço e o NOME DA CATEGORIA de cada produto (o nome
-  da categoria vem do relacionamento — garanta que o repositório trouxe a categoria
-  junto). Inclua também um link para cadastrar um novo produto.
-%>
-<h1>Produtos</h1>
-<!-- TODO: link "Novo Produto" e a tabela (com a coluna Categoria) -->
+<div class="page-header">
+  <h1>Produtos</h1>
+  <a href="/produtos/novo" class="btn btn-primary">Novo Produto</a>
+</div>
+
+<% if (produtos.length === 0) { %>
+  <p class="vazio">Nenhum produto cadastrado.</p>
+<% } else { %>
+  <table class="table">
+    <thead><tr><th>#</th><th>Nome</th><th>Preço</th><th>Categoria</th></tr></thead>
+    <tbody>
+      <% produtos.forEach(function (p) { %>
+        <tr>
+          <td>#<%= p.id %></td>
+          <td><%= p.nome %></td>
+          <td>R$ <%= p.preco.toFixed(2) %></td>
+          <td><%= p.categoria.nome %></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+<% } %>

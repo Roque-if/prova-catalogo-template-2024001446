@@ -1,23 +1,51 @@
 import { Router } from 'express';
 
-// COMPOSITION ROOT + ROTAS SSR.
-// Monte a cadeia de dependências (repositório -> service -> controller) das duas
-// entidades e declare as rotas.
-//
-// Rotas que a aplicação precisa ter:
-//   GET  /                   -> redireciona para /produtos
-//   -- Categorias --
-//   GET  /categorias         -> listagem
-//   GET  /categorias/nova    -> formulário de nova categoria (declare ANTES de rotas com :id, se houver)
-//   POST /categorias         -> validar entrada e criar
-//   -- Produtos --
-//   GET  /produtos           -> listagem
-//   GET  /produtos/novo      -> formulário de novo produto
-//   POST /produtos           -> validar entrada e criar
+import { CategoriasRepositoryPrisma } from '../repositories/categorias.repository.prisma.js';
+import { CategoriasService } from '../services/categorias.service.js';
+import { CategoriasController } from '../controllers/categorias.controller.js';
+
+import { ProdutosRepositoryPrisma } from '../repositories/produtos.repository.prisma.js';
+import { ProdutosService } from '../services/produtos.service.js';
+import { ProdutosController } from '../controllers/produtos.controller.js';
+
+import { regrasCategoria, regrasProduto, verificar } from '../middlewares/validacao.middleware.js';
+
 export function criarRotas() {
+  // repositório -> service -> controller
+  const categoriasRepo = new CategoriasRepositoryPrisma();
+  const categoriasService = new CategoriasService(categoriasRepo);
+  const categorias = new CategoriasController(categoriasService);
+
+  const produtosRepo = new ProdutosRepositoryPrisma();
+  const produtosService = new ProdutosService(produtosRepo, categoriasRepo);
+  const produtos = new ProdutosController(produtosService, categoriasService);
+
   const router = Router();
 
-  // TODO: instanciar repositórios, services e controllers; declarar as rotas acima.
+  router.get('/', (req, res) => res.redirect('/produtos'));
+
+  // Categorias
+  router.get('/categorias', categorias.index);
+  router.get('/categorias/nova', categorias.nova);
+  router.post(
+    '/categorias',
+    regrasCategoria,
+    verificar('categorias/form', () => ({ titulo: 'Nova Categoria' })),
+    categorias.criar,
+  );
+
+  // Produtos
+  router.get('/produtos', produtos.index);
+  router.get('/produtos/novo', produtos.novo);
+  router.post(
+    '/produtos',
+    regrasProduto,
+    verificar('produtos/form', async () => ({
+      titulo: 'Novo Produto',
+      categorias: await categoriasService.listar(),
+    })),
+    produtos.criar,
+  );
 
   return router;
 }
